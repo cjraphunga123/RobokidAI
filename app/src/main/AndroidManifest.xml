@@ -12,6 +12,8 @@
     <application
         android:allowBackup="false"
         android:label="RoboKid AI"
+        android:icon="@drawable/ic_robokid_icon"
+        android:roundIcon="@drawable/ic_robokid_icon"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
