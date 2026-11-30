@@ -1,0 +1,9 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+
+# Signing material — never commit private release keys or encoded copies
+*.jks
+*.keystore
+*.jks.base64

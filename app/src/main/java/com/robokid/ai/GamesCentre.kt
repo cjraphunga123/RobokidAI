@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +60,7 @@ fun GamesCentre() {
             when (game) {
                 "Letters" -> LetterGame()
                 "Maths" -> MathsGame()
-                "Memory" -> MemoryGame()
+                "Memory" -> MemoryGame { stars++ }
                 "Shapes" -> ShapeGame()
                 "Fish" -> FishGame()
                 "Cars" -> CarGame()
@@ -107,10 +108,18 @@ private fun MathsGame() {
 }
 
 @Composable
-private fun MemoryGame() {
+private fun MemoryGame(onStar: () -> Unit) {
     val animals = remember { listOf("🐶", "🐱", "🐸", "🦁", "🐱", "🐶", "🦁", "🐸").shuffled() }
     val opened = remember { mutableStateListOf<Int>() }
     val matched = remember { mutableStateListOf<Int>() }
+    LaunchedEffect(opened.size) {
+        if (opened.size == 2) {
+            val isPair = animals[opened[0]] == animals[opened[1]]
+            if (!isPair) delay(850)
+            if (isPair) onStar()
+            opened.clear()
+        }
+    }
     Text("Tap two cards to find matching animals.", color = gameBlue)
     LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.fillMaxWidth().height(180.dp), userScrollEnabled = false) {
         itemsIndexed(animals) { index, animal ->
@@ -120,7 +129,6 @@ private fun MemoryGame() {
                     opened.add(index)
                     if (opened.size == 2 && animals[opened[0]] == animals[opened[1]]) {
                         matched.addAll(opened)
-                        opened.clear()
                     }
                 }
             }, enabled = !visible, modifier = Modifier.padding(3.dp).size(62.dp)) {
