@@ -13,7 +13,7 @@ The current app may handle the following information on the device:
 - **Child's first name:** entered to personalise the greeting. It is held in the app's active Android saved state and is not sent to a RoboKid AI server.
 - **Parent or guardian phone number:** a parent may save one approved contact. It is stored locally in the app's private Android preferences. The parent can clear it using the Parent Controls screen.
 - **Parent PIN:** a PIN chosen by the parent is stored locally as a SHA-256 hash, not as readable PIN text.
-- **Microphone and speech:** the microphone is used only after the user taps the talk button and grants Android microphone permission. RoboKid AI passes the speech-recognition request to the speech-recognition service available on the device. Depending on the device, Android settings, and chosen service, audio or recognised words may be processed by that service under its own privacy terms. RoboKid AI does not operate that service or receive the provider's data-handling details.
+- **Microphone and speech:** the microphone is used only after the user taps the talk button and grants Android microphone permission. RoboKid AI passes the speech-recognition request to the speech-recognition service available on the device. Depending on the device, Android settings, and chosen service, audio or recognised words may be processed by that service under its own privacy terms. The app also uses the device's text-to-speech engine to speak greetings and replies; depending on the engine, the text may be processed under that provider's terms. RoboKid AI does not operate these system services or receive the providers' data-handling details.
 
 ## 2. Calls, messages, and external apps
 
