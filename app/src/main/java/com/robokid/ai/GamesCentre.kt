@@ -24,18 +24,30 @@ private val gameGreen = Color(0xFF16845B)
 @Composable
 fun GamesCentre() {
     var game by rememberSaveable { mutableStateOf("") }
+    var ageBand by rememberSaveable { mutableStateOf("4–6") }
+    var stars by rememberSaveable { mutableIntStateOf(0) }
     val games = listOf(
         "🔤  Letters and words", "🔢  Maths challenge", "🧠  Memory match",
-        "🧩  Shape finder", "🐠  Fish catch", "🏎️  Little car race", "🎨  Colouring"
+        "🧩  Shape finder", "🐠  Fish catch", "🏎️  Little car race", "🎨  Colouring",
+        "🧩  Jigsaw puzzle", "🦁  Animal explorer", "🎵  Rhythm and music",
+        "🔠  Spelling challenge", "🧮  Maths levels"
     )
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(24.dp))
         Text("🎮 RoboKid Games Centre", fontSize = 23.sp, fontWeight = FontWeight.Bold, color = gameBlue)
-        Text("Seven playful activities. Learn, explore and have fun!", color = Color(0xFF52677F), fontSize = 13.sp)
+        Text("Twelve playful activities. Learn, explore and have fun!", color = Color(0xFF52677F), fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
+        Text("Choose your age group", color = gameBlue, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("4–6", "7–9", "10–12").forEach { band ->
+                FilterChip(selected = ageBand == band, onClick = { ageBand = band }, label = { Text(band) })
+            }
+        }
+        Text("⭐ Stars earned: $stars", color = gameGreen, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
         if (game.isEmpty()) {
             games.forEachIndexed { index, label ->
-                OutlinedButton(onClick = { game = listOf("Letters", "Maths", "Memory", "Shapes", "Fish", "Cars", "Colour")[index] }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                OutlinedButton(onClick = { game = listOf("Letters", "Maths", "Memory", "Shapes", "Fish", "Cars", "Colour", "Puzzle", "Animals", "Rhythm", "Spelling", "AdvancedMaths")[index] }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
                     Text(label, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
                 }
             }
@@ -52,6 +64,11 @@ fun GamesCentre() {
                 "Fish" -> FishGame()
                 "Cars" -> CarGame()
                 "Colour" -> ColourGame()
+                "Puzzle" -> JigsawGame(ageBand) { stars++ }
+                "Animals" -> AnimalGame(ageBand) { stars++ }
+                "Rhythm" -> RhythmGame { stars++ }
+                "Spelling" -> SpellingGame(ageBand) { stars++ }
+                "AdvancedMaths" -> AdvancedMathsGame(ageBand) { stars++ }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -176,4 +193,123 @@ private fun ColourGame() {
         }
     }
     OutlinedButton(onClick = { for (index in cells.indices) cells[index] = Color(0xFFF1F5F9) }) { Text("Clear picture") }
+}
+
+
+@Composable
+private fun JigsawGame(ageBand: String, onStar: () -> Unit) {
+    val size = if (ageBand == "4–6") 3 else 4
+    val total = size * size
+    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    var moves by rememberSaveable { mutableIntStateOf(0) }
+    var completed by rememberSaveable { mutableStateOf(false) }
+    val tiles = remember(size) { mutableStateListOf<Int>().also { list -> list.addAll((1..total).shuffled()) } }
+    Text("Put the numbered tiles in order. Tap two tiles to swap them.", color = gameBlue)
+    LazyVerticalGrid(columns = GridCells.Fixed(size), modifier = Modifier.fillMaxWidth().height(if (size == 3) 210.dp else 260.dp), userScrollEnabled = false) {
+        itemsIndexed(tiles) { index, value ->
+            Button(onClick = {
+                if (!completed) {
+                    if (selected == -1) selected = index
+                    else {
+                        val temp = tiles[selected]; tiles[selected] = tiles[index]; tiles[index] = temp
+                        selected = -1; moves++
+                        if (tiles.indices.all { tiles[it] == it + 1 }) { completed = true; onStar() }
+                    }
+                }
+            }, modifier = Modifier.padding(3.dp).size(if (size == 3) 58.dp else 48.dp)) {
+                Text(value.toString(), fontSize = 18.sp)
+            }
+        }
+    }
+    Text(if (completed) "Puzzle complete! You earned a star! ⭐" else "Moves: $moves", color = gameGreen, fontWeight = FontWeight.Bold)
+    OutlinedButton(onClick = { tiles.clear(); tiles.addAll((1..total).shuffled()); selected = -1; moves = 0; completed = false }) { Text("New puzzle") }
+}
+
+@Composable
+private fun AnimalGame(ageBand: String, onStar: () -> Unit) {
+    val questions = if (ageBand == "4–6") listOf(
+        Triple("Which animal says moo?", "🐄", listOf("🐄", "🐱", "🐶")),
+        Triple("Which animal has a long trunk?", "🐘", listOf("🦒", "🐘", "🐟"))
+    ) else listOf(
+        Triple("Which animal is a mammal that lays eggs?", "🦆", listOf("🐘", "🦆", "🦁")),
+        Triple("Which animal is known as the king of the jungle?", "🦁", listOf("🦁", "🐸", "🐧")),
+        Triple("Which animal can change its colour?", "🦎", listOf("🐢", "🦎", "🐄"))
+    )
+    var round by rememberSaveable(ageBand) { mutableIntStateOf(0) }
+    var feedback by rememberSaveable(ageBand) { mutableStateOf("") }
+    var earned by rememberSaveable(ageBand) { mutableStateOf(false) }
+    val q = questions[round % questions.size]
+    Text(q.first, color = gameBlue, fontSize = 18.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        q.third.forEach { animal ->
+            Button(onClick = {
+                if (animal == q.second && !earned) { feedback = "Correct! Animal expert! ⭐"; earned = true; onStar() }
+                else feedback = if (animal == q.second) "Correct! Great work." else "Good try. Have another look!"
+            }) { Text(animal, fontSize = 27.sp) }
+        }
+    }
+    Text(feedback, color = gameGreen)
+    OutlinedButton(onClick = { round++; feedback = ""; earned = false }) { Text("Next animal") }
+}
+
+@Composable
+private fun RhythmGame(onStar: () -> Unit) {
+    val patterns = listOf("👏 👏 ⭐", "🥁 👏 🥁", "⭐ 👏 ⭐ 👏")
+    val answers = listOf("👏 👏 ⭐", "🥁 👏 🥁", "⭐ 👏 ⭐ 👏")
+    var round by rememberSaveable { mutableIntStateOf(0) }
+    var feedback by rememberSaveable { mutableStateOf("") }
+    var earned by rememberSaveable { mutableStateOf(false) }
+    Text("Look at the rhythm and choose the matching pattern.", color = gameBlue)
+    Text(patterns[round % patterns.size], fontSize = 28.sp)
+    listOf("👏 👏 ⭐", "🥁 👏 🥁", "⭐ 👏 ⭐ 👏").shuffled().forEach { option ->
+        OutlinedButton(onClick = {
+            if (option == answers[round % answers.size] && !earned) { feedback = "Wonderful rhythm! You earned a star. ⭐"; earned = true; onStar() }
+            else feedback = if (option == answers[round % answers.size]) "That's right!" else "Listen to the beat in your head and try again."
+        }, modifier = Modifier.fillMaxWidth()) { Text(option) }
+    }
+    Text(feedback, color = gameGreen)
+    OutlinedButton(onClick = { round++; feedback = ""; earned = false }) { Text("Next rhythm") }
+}
+
+@Composable
+private fun SpellingGame(ageBand: String, onStar: () -> Unit) {
+    val questions = if (ageBand == "4–6") listOf("CAT" to listOf("CAT", "CTA", "ACT"), "SUN" to listOf("SNU", "SUN", "UNS"))
+    else if (ageBand == "7–9") listOf("SCHOOL" to listOf("SCOHOL", "SCHOOL", "SHCOOL"), "FRIEND" to listOf("FREIND", "FRIEND", "FREND"))
+    else listOf("BEAUTIFUL" to listOf("BEUTIFUL", "BEAUTIFUL", "BEAUTIFULL"), "KNOWLEDGE" to listOf("KNOWLEGE", "KNOWLEDGE", "KNOWLADGE"))
+    var round by rememberSaveable(ageBand) { mutableIntStateOf(0) }
+    var feedback by rememberSaveable(ageBand) { mutableStateOf("") }
+    var earned by rememberSaveable(ageBand) { mutableStateOf(false) }
+    val q = questions[round % questions.size]
+    Text("Choose the correctly spelled word:", color = gameBlue)
+    Text(q.first, fontSize = 23.sp, fontWeight = FontWeight.Bold, color = gameBlue)
+    q.second.forEach { option ->
+        OutlinedButton(onClick = {
+            if (option == q.first && !earned) { feedback = "Excellent spelling! ⭐"; earned = true; onStar() }
+            else feedback = if (option == q.first) "Correct!" else "Not quite. Try again."
+        }, modifier = Modifier.fillMaxWidth()) { Text(option) }
+    }
+    Text(feedback, color = gameGreen)
+    OutlinedButton(onClick = { round++; feedback = ""; earned = false }) { Text("Next word") }
+}
+
+@Composable
+private fun AdvancedMathsGame(ageBand: String, onStar: () -> Unit) {
+    val questions = when (ageBand) {
+        "4–6" -> listOf(Triple("5 + 2 = ?", "7", listOf("6", "7", "8")), Triple("9 - 3 = ?", "6", listOf("5", "6", "7")))
+        "7–9" -> listOf(Triple("6 × 4 = ?", "24", listOf("20", "24", "28")), Triple("36 ÷ 6 = ?", "6", listOf("5", "6", "7")))
+        else -> listOf(Triple("12 × 8 = ?", "96", listOf("86", "96", "108")), Triple("144 ÷ 12 = ?", "12", listOf("10", "12", "14")))
+    }
+    var round by rememberSaveable(ageBand) { mutableIntStateOf(0) }
+    var feedback by rememberSaveable(ageBand) { mutableStateOf("") }
+    var earned by rememberSaveable(ageBand) { mutableStateOf(false) }
+    val q = questions[round % questions.size]
+    Text(q.first, fontSize = 25.sp, fontWeight = FontWeight.Bold, color = gameBlue)
+    q.third.forEach { option ->
+        OutlinedButton(onClick = {
+            if (option == q.second && !earned) { feedback = "Brilliant maths! You earned a star. ⭐"; earned = true; onStar() }
+            else feedback = if (option == q.second) "Correct answer!" else "Keep thinking. You can do it!"
+        }, modifier = Modifier.fillMaxWidth()) { Text(option, fontSize = 18.sp) }
+    }
+    Text(feedback, color = gameGreen)
+    OutlinedButton(onClick = { round++; feedback = ""; earned = false }) { Text("Next question") }
 }
